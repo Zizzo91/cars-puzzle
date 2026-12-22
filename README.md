@@ -12,9 +12,19 @@ Puzzle per bambini a tema **Cars**: trascina i pezzi nella griglia per ricomporr
 - Completa il puzzle per sbloccare il livello successivo. 💡 dà un aiuto, 🔄 ricomincia.
 
 ## Aggiungere le immagini di Cars
-Metti le tue immagini in `assets/img/` usando i nomi `level-1.png`, `level-2.png`, … (va bene
-anche `.jpg`/`.webp`). Senza immagini il gioco usa immagini di esempio generate in codice.
-Dettagli e nomi alternativi in [`AGENTS.md`](AGENTS.md).
+Crea una cartella per livello e mettici dentro quante immagini vuoi:
+
+```
+assets/img/level-1/1.png
+assets/img/level-1/2.jpg
+assets/img/level-1/3.webp
+assets/img/level-2/1.png
+...
+```
+
+Ad ogni partita il livello pesca **una immagine a caso** dalla sua cartella. Funziona anche il
+vecchio schema a file singolo (`assets/img/level-1.png`). Senza immagini il gioco usa immagini
+di esempio generate in codice. Dettagli e nomi alternativi in [`AGENTS.md`](AGENTS.md).
 
 ## Pubblicare
 Il repository è pronto per GitHub Pages: imposta Source = `main` / root. Il service worker

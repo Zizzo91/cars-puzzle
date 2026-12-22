@@ -11,18 +11,23 @@ Vanilla HTML/CSS/JS, zero dipendenze, PWA offline. Tutto il gioco è in `index.h
 - `assets/icons/` — icone PWA già generate.
 
 ## Aggiungere le immagini di Cars
-Per ogni livello metti un'immagine in `assets/img/` con uno di questi nomi (il primo ha priorità):
+Puoi dare più immagini allo stesso livello: ad ogni partita ne viene scelta una a caso.
 
-| Livello | Nome consigliato | Alternative riconosciute |
-|---|---|---|
-| 1 | `level-1.png` | `level-1.jpg`, `level-1.webp`, `cars-1.png`, `livello-1.png` |
-| 2 | `level-2.png` | `level-2.jpg`, `level-2.webp`, `cars-2.png`, `livello-2.png` |
-| 3 | `level-3.png` | `level-3.jpg`, `level-3.webp`, `cars-3.png`, `livello-3.png` |
-| 4 | `level-4.png` | `level-4.jpg`, `level-4.webp`, `cars-4.png`, `livello-4.png` |
-| 5 | `level-5.png` | `level-5.jpg`, `level-5.webp`, `cars-5.png`, `livello-5.png` |
+### Metodo consigliato (cartella per livello)
+Metti i file in `assets/img/level-1/`, `assets/img/level-2/`, ... `assets/img/level-5/`.
 
-- Se il file non c'è, viene usata un'immagine di esempio generata in codice: il gioco è quindi
-  sempre giocabile anche senza immagini.
+- Nomi facili: `1.png`, `2.png`, `3.jpg`, ... (il gioco prova i numeri in sequenza).
+- Oppure usa nomi qualsiasi e crea `assets/img/level-1/manifest.json` con l'elenco:
+  `["saetta.png", "mater.jpg", "sally.webp"]`
+  (in alternativa `manifest.txt`, un nome per riga).
+- Evita di lasciare "buchi" nei numeri (1,2,4): il rilevamento automatico si ferma al primo buco.
+
+### Compatibilità (file singolo)
+Funziona ancora il vecchio schema: `assets/img/level-1.png` (o `.jpg/.jpeg/.webp`,
+`cars-1.png`, `livello-1.png`) per ogni livello.
+
+- Se non c'è nessuna immagine, viene usata un'immagine di esempio generata in codice: il gioco è
+  quindi sempre giocabile anche senza immagini.
 - Formato consigliato: **4:3** (es. 1200×900 o 1600×1200). L'app legge le dimensioni reali e
   adatta griglia e proporzioni delle tessere, quindi altri rapporti funzionano comunque.
 - Le immagini vengono tagliate in `cols × rows` tessere con `background-position`; non serve

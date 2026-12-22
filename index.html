@@ -250,9 +250,9 @@
     </div>
 
     <div class="replace-hint">
-      💡 <b>Personalizza:</b> metti le tue immagini di Cars in <code>assets/img/level-1.png</code>, <code>level-2.png</code>, …
-      Vengono rilevate automaticamente e usate al posto dell'immagine di esempio. Funziona anche con
-      <code>.jpg</code> e <code>.webp</code> (vedi <code>AGENTS.md</code>).
+      💡 <b>Personalizza:</b> crea una cartella per livello, es. <code>assets/img/level-1/</code>, e mettici dentro più immagini
+      (<code>1.png</code>, <code>2.jpg</code>, <code>3.webp</code>…). Ad ogni partita ne viene scelta una a caso.
+      Funziona anche il file singolo <code>assets/img/level-1.png</code>. Vedi <code>AGENTS.md</code>.
     </div>
   </div>
 
@@ -291,12 +291,20 @@ const LEVELS = [
   {cols:5, rows:5, title:'Campione',     label:'LIVELLO 5'}
 ];
 
+// Immagini per livello. Puoi usare:
+// 1) una cartella assets/img/level-1/ con più immagini (scelta casuale ad ogni partita)
+// 2) un file singolo assets/img/level-1.png (compatibilità)
+// Se la cartella contiene manifest.json (array di nomi file) o manifest.txt (un nome per riga)
+// vengono usati quei nomi; altrimenti il gioco prova 1.png,2.png,... fino al primo buco.
 const IMAGE_SETS = [
-  ['assets/img/level-1.png','assets/img/level-1.jpg','assets/img/level-1.webp','assets/img/cars-1.png','assets/img/livello-1.png'],
-  ['assets/img/level-2.png','assets/img/level-2.jpg','assets/img/level-2.webp','assets/img/cars-2.png','assets/img/livello-2.png'],
-  ['assets/img/level-3.png','assets/img/level-3.jpg','assets/img/level-3.webp','assets/img/cars-3.png','assets/img/livello-3.png'],
-  ['assets/img/level-4.png','assets/img/level-4.jpg','assets/img/level-4.webp','assets/img/cars-4.png','assets/img/livello-4.png'],
-  ['assets/img/level-5.png','assets/img/level-5.jpg','assets/img/level-5.webp','assets/img/cars-5.png','assets/img/livello-5.png']
+  ['assets/img/level-1.png','assets/img/level-1.jpg','assets/img/level-1.jpeg','assets/img/level-1.webp','assets/img/cars-1.png','assets/img/livello-1.png'],
+  ['assets/img/level-2.png','assets/img/level-2.jpg','assets/img/level-2.jpeg','assets/img/level-2.webp','assets/img/cars-2.png','assets/img/livello-2.png'],
+  ['assets/img/level-3.png','assets/img/level-3.jpg','assets/img/level-3.jpeg','assets/img/level-3.webp','assets/img/cars-3.png','assets/img/livello-3.png'],
+  ['assets/img/level-4.png','assets/img/level-4.jpg','assets/img/level-4.jpeg','assets/img/level-4.webp','assets/img/cars-4.png','assets/img/livello-4.png'],
+  ['assets/img/level-5.png','assets/img/level-5.jpg','assets/img/level-5.jpeg','assets/img/level-5.webp','assets/img/cars-5.png','assets/img/livello-5.png']
+];
+const LEVEL_FOLDERS = [
+  'assets/img/level-1','assets/img/level-2','assets/img/level-3','assets/img/level-4','assets/img/level-5'
 ];
 
 const CUSTOM_MP3S = [
@@ -397,13 +405,91 @@ function testImage(url){
     setTimeout(()=> finish(false), 1800);
   });
 }
+async function readFolderManifest(base){
+  const j = base + '/manifest.json';
+  const t = base + '/manifest.txt';
+  try{
+    const r = await fetch(encodeURI(j) + '?v=' + Date.now());
+    if(r.ok){
+      const data = await r.json();
+      if(Array.isArray(data)) return data.map(String).filter(Boolean);
+    }
+  }catch(e){}
+  try{
+    const r = await fetch(encodeURI(t) + '?v=' + Date.now());
+    if(r.ok){
+      const txt = await r.text();
+      return txt.split(/\r?\n/).map(x=>x.trim()).filter(x=>x && !x.startsWith('#'));
+    }
+  }catch(e){}
+  return null;
+}
+
+function folderProbeCandidates(){
+  const out = [];
+  const exts = ['png','jpg','jpeg','webp'];
+  for(const e of exts){
+    for(let i=1;i<=30;i++) out.push(i + '.' + e);
+  }
+  // nomi comuni se il giocatore non rinomina i file
+  ['saetta','mcqueen','mc-queen','saetta-mcqueen','mater','cricchetto','sally','doc','hudson','ramone','luigi','guido','flo','fillmore','sarge','mack','chick','francesco','cruz','storm','sheriff','red','lizzie','fin','holley','strip','king'].forEach(base=>{
+    exts.forEach(e=> out.push(base + '.' + e));
+  });
+  return out;
+}
+
+async function findImagesInFolder(base){
+  const listed = await readFolderManifest(base);
+  const names = listed && listed.length ? listed : folderProbeCandidates();
+  // prova in parallelo (piccolo batch) per non essere lentissimi
+  const found = [];
+  const BATCH = 10;
+  for(let i=0; i<names.length && found.length < 60; i += BATCH){
+    const slice = names.slice(i, i+BATCH);
+    const checks = await Promise.all(slice.map(n => testImage(base + '/' + n).then(img => img ? {name:n,img} : null)));
+    checks.forEach(r => { if(r) found.push(r); });
+    // se stiamo facendo probe e abbiamo già trovato un buco dopo dei numeri, possiamo fermarci presto
+    // se l'utente non ha messo manifest, fermati al primo buco nel blocco numerico
+  if(!listed){
+    const hasNum = slice.some(n => /^\d+\./.test(n));
+    const gotNum = checks.some((r,idx) => r && /^\d+\./.test(slice[idx]));
+    if(hasNum && !gotNum && found.length>0) break;
+    if(hasNum && !gotNum && i>=20) break;
+  }
+  }
+  // se usiamo manifest l'ordine è quello dell'utente; se probe, unifica per path
+  const seen = new Set();
+  return found.filter(r=>{ const k = r.name.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
+}
+
+function pickRandom(arr, avoidUrl){
+  if(!arr.length) return null;
+  if(arr.length === 1) return arr[0];
+  const pool = arr.filter(x => x.url !== avoidUrl);
+  const list = pool.length ? pool : arr;
+  return list[Math.floor(Math.random()*list.length)];
+}
+
 async function resolveImage(level){
+  // 1) cartella del livello: scegli una immagine a caso tra quelle presenti
+  const base = LEVEL_FOLDERS[level] || ('assets/img/level-' + (level+1));
+  const folderImages = await findImagesInFolder(base);
+  if(folderImages.length){
+    const avoid = sessionStorage.getItem('cp_last_img_'+level) || '';
+    const chosen = pickRandom(folderImages.map(r=>({url: encodeURI(base + '/' + r.name), w: r.img.naturalWidth||800, h: r.img.naturalHeight||600})), avoid);
+    if(chosen){
+      sessionStorage.setItem('cp_last_img_'+level, chosen.url);
+      return chosen;
+    }
+  }
+  // 2) fallback: singolo file level-N
   for(const url of IMAGE_SETS[level]){
     const img = await testImage(url);
     if(img){
       return {url: encodeURI(url), w: img.naturalWidth || 800, h: img.naturalHeight || 600};
     }
   }
+  // 3) placeholder generato
   return {url: placeholderURL(level), w: 800, h: 600};
 }
 

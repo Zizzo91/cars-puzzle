@@ -1,5 +1,5 @@
 // Cars Puzzle — Service Worker per PWA offline
-const CACHE = 'cars-puzzle-v1';
+const CACHE = 'cars-puzzle-v2';
 
 // File sempre presenti: se mancano, l'installazione non deve bloccare
 const CORE = [
